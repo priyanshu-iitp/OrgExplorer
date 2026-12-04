@@ -20,6 +20,7 @@ export default function Navbar() {
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isOverflowing, setIsOverflowing] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(() => (typeof window !== 'undefined' ? window.scrollY > 4 : false))
   const navbarRef = useRef(null)
   const linksRef = useRef(null)
   const menuToggleRef = useRef(null)
@@ -81,12 +82,23 @@ export default function Navbar() {
     }
   }, [mobileMenuOpen])
 
+  useEffect(() => {
+    const handleScroll = () => {
+      const next = window.scrollY > 4
+      setIsScrolled(current => (current === next ? current : next))
+    }
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   return (
-    <nav ref={navbarRef} className={`app-navbar${mobileMenuOpen ? ' app-navbar-menu-open' : ''}`} style={{
+    <nav
+      ref={navbarRef}
+      aria-label="Primary"
+      className={`app-navbar${isScrolled && !mobileMenuOpen ? ' app-navbar-scrolled' : ''}${mobileMenuOpen ? ' app-navbar-menu-open' : ''}`}
+      style={{
       position: 'sticky', top: 0, zIndex: 100,
-      background: 'var(--bg)',
-      backdropFilter: 'blur(10px)',
-      borderBottom: '1px solid var(--border)',
       padding: '0 24px',
       display: 'flex', alignItems: 'center', gap: 24, height: 56,
       justifyContent: 'space-between',
@@ -99,26 +111,20 @@ export default function Navbar() {
       </span>
 
       {/* Nav links — only visible when data is loaded */}
-      <div ref={linksRef} className={`navbar-links${isOverflowing ? ' navbar-links-overflowing' : ''}`} style={{ display: 'flex', gap: 2, flex: 1, overflowX: 'auto' }}>
-        {showOrgLinks && LINKS.map(({ to, label }) => (
-          <NavLink
-            key={to} to={to}
-            className="navbar-link"
-            style={({ isActive }) => ({
-              display: 'block',
-              padding: '6px 10px',
-              fontSize: 13,
-              whiteSpace: 'nowrap',
-              textDecoration: 'none',
-              fontWeight: isActive ? 600 : 400,
-              color: isActive ? 'var(--accent)' : 'var(--text2)',
-              borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
-              transition: 'color 0.2s ease',
-            })}
-          >
-            {label}
-          </NavLink>
-        ))}
+      <div ref={linksRef} className={`navbar-links${isOverflowing ? ' navbar-links-overflowing' : ''}`} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, overflowX: 'auto' }}>
+        {showOrgLinks && (
+          <div className="navbar-links-pill">
+            {LINKS.map(({ to, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className="navbar-link"
+              >
+                {label}
+              </NavLink>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Right side */}

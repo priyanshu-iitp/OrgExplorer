@@ -1,6 +1,6 @@
 import React, { cloneElement } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import OverviewPage from './OverviewPage'
@@ -64,6 +64,41 @@ describe('Overview repository creation timeline', () => {
 
     await user.selectOptions(screen.getByLabelText('Filter stats by organization'), 'All Organizations')
     expect(readRows().at(-1)).toEqual(['2026-02', '2', '3'])
+  })
+
+  it('renders the six navigation cards as accessible links to each section', () => {
+    render(<MemoryRouter><OverviewPage /></MemoryRouter>)
+
+    const expected = [
+      ['Repositories', '/repositories'],
+      ['Contributors', '/contributors'],
+      ['Network Graph', '/network'],
+      ['Analytics', '/analytics'],
+      ['Governance', '/governance'],
+      ['Settings', '/settings'],
+    ]
+
+    for (const [label, href] of expected) {
+      const link = screen.getByRole('link', { name: new RegExp(`View ${label}`) })
+      expect(link).toHaveAttribute('href', href)
+      expect(link).toHaveClass('overview-nav-card')
+    }
+  })
+
+  it('tracks mouse coordinates on navigation cards for border spotlight', () => {
+    render(<MemoryRouter><OverviewPage /></MemoryRouter>)
+
+    const firstCard = screen.getByRole('link', { name: /View Repositories/ })
+    const secondCard = screen.getByRole('link', { name: /View Contributors/ })
+    vi.spyOn(firstCard, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 300, 150))
+    vi.spyOn(secondCard, 'getBoundingClientRect').mockReturnValue(new DOMRect(420, 200, 300, 150))
+
+    fireEvent.mouseMove(firstCard.parentElement, { clientX: 250, clientY: 260 })
+
+    expect(firstCard.style.getPropertyValue('--mouse-x')).toBe('150px')
+    expect(firstCard.style.getPropertyValue('--mouse-y')).toBe('60px')
+    expect(secondCard.style.getPropertyValue('--mouse-x')).toBe('-170px')
+    expect(secondCard.style.getPropertyValue('--mouse-y')).toBe('60px')
   })
 
   it('handles loading and missing models before mounting the chart', () => {

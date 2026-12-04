@@ -1,6 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { FiExternalLink, FiShare2, FiArrowRight } from 'react-icons/fi'
+import { Link, useLocation } from 'react-router-dom'
+import {
+  FiArrowRight,
+  FiBarChart2,
+  FiBook,
+  FiExternalLink,
+  FiSettings,
+  FiShare2,
+  FiShield,
+  FiUsers,
+} from 'react-icons/fi'
 import { useApp } from '../context/AppContext'
 import { C, StatCard, HealthBar } from '../components/UI'
 import SocialShareButton from '../components/SocialShareButton';
@@ -14,14 +23,54 @@ import RepositoryCreationTimeline from '../components/RepositoryCreationTimeline
 const LANG_COLORS = ['#22c55e', '#f5c518', '#3b82f6', '#ef4444', '#a855f7', '#f97316', '#06b6d4']
 const fmt = n => n > 999 ? (n / 1000).toFixed(1) + 'k' : String(n)
 
+const NAV_CARDS = [
+  { to: '/repositories', label: 'Repositories', icon: FiBook, sub: 'Explore and sort repos by health, and activity classification state' },
+  { to: '/contributors', label: 'Contributors', icon: FiUsers, sub: 'Analyze contribution patterns, bus factor, and connector signals' },
+  { to: '/network', label: 'Network Graph', icon: FiShare2, sub: 'Visualize contributor-repository relationships with D3 force graph' },
+  { to: '/analytics', label: 'Analytics', icon: FiBarChart2, sub: 'Time-series PR and issue velocity — weekly and monthly trends' },
+  { to: '/governance', label: 'Governance', icon: FiShield, sub: 'Dead issues, zombie PRs, risky repos, license compliance' },
+  { to: '/settings', label: 'Settings', icon: FiSettings, sub: 'PAT authentication, API quota monitoring, cache management' },
+]
+
+function NavCard({ to, label, sub, icon: Icon }) {
+  return (
+    <Link to={to} className="overview-nav-card">
+      <div className="overview-nav-card-body">
+        <div className="overview-nav-card-header">
+          <span className="overview-nav-card-icon" aria-hidden="true">
+            <Icon size={16} />
+          </span>
+          <div className="overview-nav-card-title">{label}</div>
+        </div>
+        <p className="overview-nav-card-desc">{sub}</p>
+      </div>
+
+      <span
+        className="overview-nav-card-btn"
+        style={{
+          ...C.btn('primary'),
+          display: 'inline-flex',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: 8,
+          fontSize: 12,
+        }}
+      >
+        View {label}
+        <FiArrowRight size={13} className="overview-nav-card-arrow" aria-hidden="true" />
+      </span>
+    </Link>
+  )
+}
+
 export default function OverviewPage() {
   const { orgs, model, totalRepo, isComplete, loading, runFullExplore } = useApp()
   const { theme } = useTheme()
-  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [orgFilter, setOrgFilter] = useState('All Organizations')
   const [showAllOrgs, setShowAllOrgs] = useState(false)
   const infoRef = useRef(null)
+  const navGridRef = useRef(null)
   const location = useLocation();
   const chips = location.state?.chips || [];
   const verifiedOrgs = orgs.map(o => o.login);
@@ -67,37 +116,16 @@ export default function OverviewPage() {
 
   const topRepos = [...filteredRepos].sort((a, b) => b.healthScore - a.healthScore).slice(0, 5)
 
+  const handleNavGridMouseMove = e => {
+    const grid = navGridRef.current
+    if (!grid) return
+    for (const card of grid.children) {
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`)
+      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`)
+    }
+  }
 
-
-
-  const NavCard = ({ to, label, sub }) => (
-    <div
-      onMouseEnter={e => {
-        e.currentTarget.style.borderColor = 'var(--accent)'
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.borderColor = 'var(--border)'
-      }}
-      style={{ ...C.card, transition: 'border-color .2s' }} >
-      <div
-        style={{ fontWeight: 600, marginBottom: 4, fontSize: 14 }} >
-        {label}
-      </div>
-
-      <div
-        style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 12, minHeight: 32 }}>
-        {sub}
-      </div>
-
-      <button
-        type="button"
-        onClick={() => navigate(to)}
-        style={{ ...C.btn('primary'), display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-        View {label}
-        <FiArrowRight size={12} />
-      </button>
-    </div>
-  )
 
   return (
     <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto' }} className="fade-up overview-page">
@@ -324,13 +352,15 @@ export default function OverviewPage() {
       </div>
 
       {/* Nav cards */}
-      <div className="overview-nav-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-        <NavCard to="/repositories" label="Repositories" sub="Explore and sort repos by health, and activity classification state" />
-        <NavCard to="/contributors" label="Contributors" sub="Analyze contribution patterns, bus factor, and connector signals" />
-        <NavCard to="/network" label="Network Graph" sub="Visualize contributor-repository relationships with D3 force graph" />
-        <NavCard to="/analytics" label="Analytics" sub="Time-series PR and issue velocity — weekly and monthly trends" />
-        <NavCard to="/governance" label="Governance" sub="Dead issues, zombie PRs, risky repos, license compliance" />
-        <NavCard to="/settings" label="Settings" sub="PAT authentication, API quota monitoring, cache management" />
+      <div
+        ref={navGridRef}
+        onMouseMove={handleNavGridMouseMove}
+        className="overview-nav-grid"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14 }}
+      >
+        {NAV_CARDS.map(card => (
+          <NavCard key={card.to} {...card} />
+        ))}
       </div>
     </div>
   )
